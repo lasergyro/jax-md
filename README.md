@@ -1,3 +1,7 @@
+This repo is forked from the main JAX MD repo.
+In this branch, by modifying JAX M.D., in `arc_manifold` we implement a proof-of-concept $\theta$-periodic arc-section of a cylinder shell.
+This is done by defining the proper metric taking cylindrical coordinates (using arc-length instead of $\theta$) to cartesian coordinates.
+
 # JAX, M.D.
 
 ### Accelerated, Differentiable, Molecular Dynamics

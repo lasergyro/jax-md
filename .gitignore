@@ -1,3 +1,5 @@
+.vscode/
+**/__pycache__
 *.pyc
 *.so
 *.egg-info
@@ -13,3 +15,6 @@ build/
 dist/
 .mypy_cache/
 examples/output/*
+# pixi environments
+.pixi/*
+!.pixi/config.toml

@@ -15,22 +15,17 @@
 """Describes different physical quantities."""
 
 
-from typing import TypeVar, Callable, Union, Tuple, Optional, Any
-
-from absl import logging
-
-from jax import grad, vmap, eval_shape
-from jax.tree_util import tree_map, tree_reduce
-import jax.numpy as jnp
-from jax import ops
-from jax import ShapeDtypeStruct
-from jax.tree_util import tree_map, tree_reduce
-from jax.scipy.special import gammaln
-
-from jax_md import space, dataclasses, partition, util
-
 import functools
 import operator
+from typing import Any, Callable, Optional, Tuple, TypeVar, Union
+
+import jax.numpy as jnp
+from absl import logging
+from jax import ShapeDtypeStruct, eval_shape, grad, ops, vmap
+from jax.scipy.special import gammaln
+from jax.tree_util import tree_map, tree_reduce
+
+from jax_md import dataclasses, partition, space, util
 
 partial = functools.partial
 
@@ -325,7 +320,7 @@ def pair_correlation(displacement_or_metric: Union[DisplacementFn, MetricFn],
                      species: Array = None,
                      eps: float = 1e-7,
                      compute_average: bool = False):
-  """Computes the pair correlation function at a mesh of distances.
+  r"""Computes the pair correlation function at a mesh of distances.
 
   The pair correlation function measures the number of particles at a given
   distance from a central particle. The pair correlation function is defined by
@@ -412,7 +407,7 @@ def pair_correlation_neighbor_list(
     fractional_coordinates: bool=False,
     format: partition.NeighborListFormat=partition.Dense,
     compute_average: bool = False):
-  """Computes the pair correlation function at a mesh of distances.
+  r"""Computes the pair correlation function at a mesh of distances.
 
   The pair correlation function measures the number of particles at a given
   distance from a central particle. The pair correlation function is defined by
@@ -622,7 +617,7 @@ ApplyFn = Callable[[PHopState, Array], PHopState]
 PHopCalculator = Tuple[InitFn, ApplyFn]
 
 def phop(displacement: DisplacementFn, window_size: int) -> PHopCalculator:
-  """Computes the phop indicator of rearrangements.
+  r"""Computes the phop indicator of rearrangements.
 
   phop is an indicator function that is effective at detecting when particles
   in a quiescent system have experienced a rearrangement. Qualitatively, phop

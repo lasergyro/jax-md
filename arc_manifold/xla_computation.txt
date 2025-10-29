@@ -1,0 +1,80 @@
+HloModule jit_manifold_inv, entry_computation_layout={(f64[2904,3]{1,0}, f64[])->f64[2904,3]{1,0}}
+
+_where.44 {
+  Arg_0.39 = pred[] parameter(0)
+  broadcast.42 = pred[2904]{0} broadcast(Arg_0.39), dimensions={}
+  Arg_1.40 = f64[2904]{0} parameter(1)
+  Arg_2.41 = f64[2904]{0} parameter(2)
+  ROOT select.43 = f64[2904]{0} select(broadcast.42, Arg_1.40, Arg_2.41)
+}
+
+_where_8.55 {
+  Arg_0.50 = pred[2904]{0} parameter(0)
+  Arg_1.51 = f64[] parameter(1)
+  broadcast.53 = f64[2904]{0} broadcast(Arg_1.51), dimensions={}
+  Arg_2.52 = f64[2904]{0} parameter(2)
+  ROOT select.54 = f64[2904]{0} select(Arg_0.50, broadcast.53, Arg_2.52)
+}
+
+xz_2_uh.59 {
+  Arg_2.12 = f64[] parameter(2)
+  constant.23 = f64[] constant(0)
+  compare.36 = pred[] compare(Arg_2.12, constant.23), direction=EQ
+  Arg_0.10 = f64[2904]{0} parameter(0)
+  broadcast.24 = f64[2904]{0} broadcast(Arg_2.12), dimensions={}
+  multiply.25 = f64[2904]{0} multiply(broadcast.24, Arg_0.10)
+  broadcast.26 = f64[2904]{0} broadcast(Arg_2.12), dimensions={}
+  Arg_1.11 = f64[2904]{0} parameter(1)
+  multiply.27 = f64[2904]{0} multiply(broadcast.26, Arg_1.11)
+  constant.21 = f64[] constant(1)
+  broadcast.22 = f64[2904]{0} broadcast(constant.21), dimensions={}
+  add.28 = f64[2904]{0} add(multiply.27, broadcast.22)
+  atan2.29 = f64[2904]{0} atan2(multiply.25, add.28)
+  constant.19 = f64[] constant(0)
+  broadcast.20 = f64[2904]{0} broadcast(constant.19), dimensions={}
+  compare.30 = pred[2904]{0} compare(atan2.29, broadcast.20), direction=LT
+  constant.17 = f64[] constant(-0.78539816339744828)
+  broadcast.18 = f64[2904]{0} broadcast(constant.17), dimensions={}
+  compare.31 = pred[2904]{0} compare(atan2.29, broadcast.18), direction=LT
+  and.32 = pred[2904]{0} and(compare.30, compare.31)
+  convert.33 = f64[2904]{0} convert(and.32)
+  constant.15 = f64[] constant(6.2831853071795862)
+  broadcast.16 = f64[2904]{0} broadcast(constant.15), dimensions={}
+  multiply.34 = f64[2904]{0} multiply(convert.33, broadcast.16)
+  add.35 = f64[2904]{0} add(atan2.29, multiply.34)
+  broadcast.37 = f64[2904]{0} broadcast(Arg_2.12), dimensions={}
+  divide.38 = f64[2904]{0} divide(add.35, broadcast.37)
+  call.45 = f64[2904]{0} call(compare.36, Arg_0.10, divide.38), to_apply=_where.44
+  compare.46 = pred[2904]{0} compare(Arg_0.10, broadcast.20), direction=EQ
+  constant.13 = f64[] constant(2)
+  broadcast.14 = f64[2904]{0} broadcast(constant.13), dimensions={}
+  divide.47 = f64[2904]{0} divide(add.35, broadcast.14)
+  tan.48 = f64[2904]{0} tan(divide.47)
+  multiply.49 = f64[2904]{0} multiply(Arg_0.10, tan.48)
+  call.56 = f64[2904]{0} call(compare.46, constant.23, multiply.49), to_apply=_where_8.55
+  add.57 = f64[2904]{0} add(Arg_1.11, call.56)
+  ROOT tuple.58 = (f64[2904]{0}, f64[2904]{0}) tuple(call.45, add.57)
+}
+
+manifold_inv.66 {
+  Arg_0.3 = f64[2904,3]{1,0} parameter(0)
+  slice.5 = f64[2904,1]{1,0} slice(Arg_0.3), slice={[0:2904], [0:1]}
+  reshape.6 = f64[2904]{0} reshape(slice.5)
+  slice.8 = f64[2904,1]{1,0} slice(Arg_0.3), slice={[0:2904], [2:3]}
+  reshape.9 = f64[2904]{0} reshape(slice.8)
+  Arg_1.4 = f64[] parameter(1)
+  call.60 = (f64[2904]{0}, f64[2904]{0}) call(reshape.6, reshape.9, Arg_1.4), to_apply=xz_2_uh.59
+  get-tuple-element.61 = f64[2904]{0} get-tuple-element(call.60), index=0
+  reshape.63 = f64[2904,1]{1,0} reshape(get-tuple-element.61)
+  slice.7 = f64[2904,1]{1,0} slice(Arg_0.3), slice={[0:2904], [1:2]}
+  get-tuple-element.62 = f64[2904]{0} get-tuple-element(call.60), index=1
+  reshape.64 = f64[2904,1]{1,0} reshape(get-tuple-element.62)
+  ROOT concatenate.65 = f64[2904,3]{1,0} concatenate(reshape.63, slice.7, reshape.64), dimensions={1}
+}
+
+ENTRY main.68 {
+  Arg_0.1 = f64[2904,3]{1,0} parameter(0)
+  Arg_1.2 = f64[] parameter(1)
+  ROOT call.67 = f64[2904,3]{1,0} call(Arg_0.1, Arg_1.2), to_apply=manifold_inv.66
+}
+

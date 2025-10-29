@@ -11,20 +11,26 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+import jax
+from jax.tree import map as tree_map
 
-from jax_md import space
-from jax_md import energy
-from jax_md import minimize
-from jax_md import simulate
-from jax_md import smap
-from jax_md import partition
-from jax_md import elasticity
-from jax_md import dataclasses
-from jax_md import nn
-from jax_md import interpolate
-from jax_md import util
-from jax_md import io
-from jax_md import rigid_body
+setattr(jax,'tree_map',tree_map)
+
+from jax_md import (
+  dataclasses,
+  elasticity,
+  energy,
+  interpolate,
+  io,
+  minimize,
+  nn,
+  partition,
+  rigid_body,
+  simulate,
+  smap,
+  space,
+  util,
+)
 
 try:
   # Attempt to load colab_tools if IPython is installed.

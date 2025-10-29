@@ -33,25 +33,15 @@
   can be used for testing purposes, but is not often used otherwise.
 """
 
-from collections import namedtuple
-
-from typing import Any, Callable, TypeVar, Union, Tuple, Dict, Optional
-
 import functools
+from collections import namedtuple
+from typing import Any, Callable, Dict, Optional, Tuple, TypeVar, Union
 
-from jax import grad
-from jax import jit
-from jax import random
 import jax.numpy as jnp
-from jax import lax
-from jax.tree_util import tree_map, tree_reduce, tree_flatten, tree_unflatten
+from jax import grad, jit, lax, random
+from jax.tree_util import tree_flatten, tree_map, tree_reduce, tree_unflatten
 
-from jax_md import quantity
-from jax_md import util
-from jax_md import space
-from jax_md import dataclasses
-from jax_md import partition
-from jax_md import smap
+from jax_md import dataclasses, partition, quantity, smap, space, util
 
 static_cast = util.static_cast
 
@@ -166,14 +156,27 @@ def momentum_step(state: T, dt: float) -> T:
 @dispatch_by_state
 def position_step(state: T, shift_fn: Callable, dt: float, **kwargs) -> T:
   """Apply a single step of the time evolution operator for positions."""
-  if isinstance(shift_fn, Callable):
-    shift_fn = tree_map(lambda r: shift_fn, state.position)
-  new_position = tree_map(lambda s_fn, r, p, m: s_fn(r, dt * p / m, **kwargs),
-                          shift_fn,
-                          state.position,
-                          state.momentum,
-                          state.mass)
-  return state.set(position=new_position)
+
+  if hasattr(shift_fn,'shift_dt_r_p_m'):
+    shift_dt_r_p_m = functools.partial(shift_fn.shift_dt_r_p_m,dt)
+    if isinstance(shift_dt_r_p_m, Callable):
+      shift_dt_r_p_m = tree_map(lambda r: shift_dt_r_p_m, state.position)
+    
+    new_position,new_momentum = tree_map(shift_dt_r_p_m,
+                            state.position,
+                            state.momentum,
+                            state.mass)
+    state=state.set(position=new_position,momentum=new_momentum)
+  else:
+    if isinstance(shift_fn, Callable):
+      shift_fn = tree_map(lambda r: shift_fn, state.position)
+    new_position = tree_map(lambda s_fn, r, p, m: s_fn(r, dt * p / m, **kwargs),
+                            shift_fn,
+                            state.position,
+                            state.momentum,
+                            state.mass)
+    state=state.set(position=new_position)
+  return state
 
 
 @dispatch_by_state
@@ -261,7 +264,7 @@ class NVEState:
 
 
 # pylint: disable=invalid-name
-def nve(energy_or_force_fn, shift_fn, dt=1e-3, **sim_kwargs):
+def nve(force_fn, shift_fn, dt=1e-3, **sim_kwargs):
   """Simulates a system in the NVE ensemble.
 
   Samples from the microcanonical ensemble in which the number of particles
@@ -279,8 +282,7 @@ def nve(energy_or_force_fn, shift_fn, dt=1e-3, **sim_kwargs):
   Returns:
     See above.
   """
-  force_fn = quantity.canonicalize_force(energy_or_force_fn)
-
+  
   @jit
   def init_fn(key, R, kT, mass=f32(1.0), **kwargs):
     force = force_fn(R, **kwargs)
@@ -354,7 +356,7 @@ def nose_hoover_chain(dt: float,
                       sy_steps: int,
                       tau: float
                       ) -> NoseHooverChainFns:
-  """Helper function to simulate a Nose-Hoover Chain coupled to a system.
+  r"""Helper function to simulate a Nose-Hoover Chain coupled to a system.
 
   This function is used in simulations that sample from thermal ensembles by
   coupling the system to one, or more, Nose-Hoover chains. We use the direct
@@ -525,7 +527,7 @@ class NVTNoseHooverState:
     return self.momentum / self.mass
 
 
-def nvt_nose_hoover(energy_or_force_fn: Callable[..., Array],
+def nvt_nose_hoover(force_fn: Callable[..., Array],
                     shift_fn: ShiftFn,
                     dt: float,
                     kT: float,
@@ -579,7 +581,6 @@ def nvt_nose_hoover(energy_or_force_fn: Callable[..., Array],
     dynamics simulations in the isothermal-isobaric ensemble."
     Journal of Physics A: Mathematical and General 39, no. 19 (2006): 5629.
   """
-  force_fn = quantity.canonicalize_force(energy_or_force_fn)
   dt = f32(dt)
   dt_2 = f32(dt / 2)
   if tau is None:
@@ -1001,7 +1002,7 @@ def stochastic_step(state: NVTLangevinState, dt:float, kT: float, gamma: float):
   return state.set(momentum=momentum_dist.sample(split), rng=key)
 
 
-def nvt_langevin(energy_or_force_fn: Callable[..., Array],
+def nvt_langevin(force_fn: Callable[..., Array],
                  shift_fn: ShiftFn,
                  dt: float,
                  kT: float,
@@ -1044,8 +1045,7 @@ def nvt_langevin(energy_or_force_fn: Callable[..., Array],
     "New Langevin and gradient thermostats for rigid body dynamics."
     The Journal of Chemical Physics 142, 144114 (2015)
   """
-  force_fn = quantity.canonicalize_force(energy_or_force_fn)
-
+  
   @jit
   def init_fn(key, R, mass=f32(1.0), **kwargs):
     _kT = kwargs.pop('kT', kT)
@@ -1089,7 +1089,7 @@ class BrownianState:
   rng: Array
 
 
-def brownian(energy_or_force: Callable[..., Array],
+def brownian(force_fn: Callable[..., Array],
              shift: ShiftFn,
              dt: float,
              kT: float,
@@ -1119,8 +1119,6 @@ def brownian(energy_or_force: Callable[..., Array],
   Returns:
     See above.
   """
-
-  force_fn = quantity.canonicalize_force(energy_or_force)
 
   dt, gamma = static_cast(dt, gamma)
 
@@ -1302,7 +1300,7 @@ def hybrid_swap_mc(space_fns: space.Space,
 # pytype: enable=wrong-keyword-args
 
 
-def temp_rescale(energy_or_force_fn: Callable[..., Array],
+def temp_rescale(force_fn: Callable[..., Array],
                  shift_fn: ShiftFn,
                  dt: float,
                  kT: float,
@@ -1337,7 +1335,6 @@ def temp_rescale(energy_or_force_fn: Callable[..., Array],
     "ISOTHERMAL MOLECULAR DYNAMICS CALCULATIONS FOR LIQUID SALTS."
     Chem. Phys. Lett. 1971, 10, 257–261.
   """
-  force_fn = quantity.canonicalize_force(energy_or_force_fn)
   dt = f32(dt)
 
   def velocity_rescale(state, window, fraction, kT):
@@ -1363,7 +1360,7 @@ def temp_rescale(energy_or_force_fn: Callable[..., Array],
   return init_fn, apply_fn
 
 
-def temp_berendsen(energy_or_force_fn: Callable[..., Array],
+def temp_berendsen(force_fn: Callable[..., Array],
                    shift_fn: ShiftFn,
                    dt: float,
                    kT: float,
@@ -1397,7 +1394,6 @@ def temp_berendsen(energy_or_force_fn: Callable[..., Array],
     "Molecular dynamics with coupling to an external bath."
     J. Chem. Phys. 15 October 1984; 81 (8): 3684-3690.
   """
-  force_fn = quantity.canonicalize_force(energy_or_force_fn)
   dt = f32(dt)
 
   def berendsen_update(state, tau, kT, dt):
@@ -1420,7 +1416,7 @@ def temp_berendsen(energy_or_force_fn: Callable[..., Array],
   return init_fn, apply_fn
 
 
-def nvk(energy_or_force_fn: Callable[..., Array],
+def nvk(force_fn: Callable[..., Array],
         shift_fn: ShiftFn,
         dt: float,
         kT: float,
@@ -1457,7 +1453,6 @@ def nvk(energy_or_force_fn: Callable[..., Array],
     "Operator-splitting integrators for constant-temperature molecular dynamics"
     J. Chem. Phys. 106, 6102–6106 (1997).
   """
-  force_fn = quantity.canonicalize_force(energy_or_force_fn)
   dt = f32(dt)
   dt_2 = f32(dt / 2)
 
@@ -1513,7 +1508,7 @@ def nvk(energy_or_force_fn: Callable[..., Array],
   return init_fn, apply_fn
 
 
-def temp_csvr(energy_or_force_fn: Callable[..., Array],
+def temp_csvr(force_fn: Callable[..., Array],
               shift_fn: ShiftFn,
               dt: float,
               kT: float,
@@ -1554,7 +1549,6 @@ def temp_csvr(energy_or_force_fn: Callable[..., Array],
     "Anomalous Effects of Velocity Rescaling Algorithms: The Flying Ice Cube Effect Revisited."
     Journal of Chemical Theory and Computation 2018 14 (10), 5262-5272.
   """
-  force_fn = quantity.canonicalize_force(energy_or_force_fn)
   dt = f32(dt)
 
   def sum_noises(state, key):

@@ -57,7 +57,7 @@ ApplyFn = Callable[[T], T]
 Minimizer = Tuple[InitFn, ApplyFn]
 
 
-def gradient_descent(energy_or_force: Callable[..., Array],
+def gradient_descent(force: Callable[..., Array],
                      shift_fn: ShiftFn,
                      step_size: float) -> Minimizer[Array]:
   """Defines gradient descent minimization.
@@ -67,7 +67,7 @@ def gradient_descent(energy_or_force: Callable[..., Array],
     other methods and is included mostly for its simplicity.
 
     Args:
-      energy_or_force: A function that produces either an energy or a force from
+      force: A function that produces a force from
         a set of particle positions specified as an ndarray of shape
         `[n, spatial_dimension]`.
       shift_fn: A function that displaces positions, `R`, by an amount `dR`. Both `R`
@@ -77,7 +77,6 @@ def gradient_descent(energy_or_force: Callable[..., Array],
     Returns:
       See above.
   """
-  force = quantity.canonicalize_force(energy_or_force)
   def init_fn(R: Array, **unused_kwargs) -> Array:
     return R
   def apply_fn(R: Array, **kwargs) -> Array:

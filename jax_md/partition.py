@@ -14,36 +14,23 @@
 
 """Code to transform functions on individual tuples of particles to sets."""
 
-import jax
-from absl import logging
-
-from functools import reduce, partial
-from collections import namedtuple
-
-from enum import Enum
-from enum import IntEnum
-
-from typing import Any, Callable, Optional, Dict, Tuple, Generator, Union
-
 import math
+from collections import namedtuple
+from enum import Enum, IntEnum
+from functools import partial, reduce
 from operator import mul
+from typing import Any, Callable, Dict, Generator, Optional, Tuple, Union
 
+import jax
+import jax.numpy as jnp
+import jraph
 import numpy as onp
-
-from jax import lax
-from jax import ops
-from jax import jit, vmap, eval_shape
+from absl import logging
+from jax import eval_shape, jit, lax, ops, tree_map, vmap
 from jax.core import ShapedArray
 from jax.interpreters import partial_eval as pe
-from jax import tree_map
-import jax.numpy as jnp
 
-from jax_md import space
-from jax_md import dataclasses
-from jax_md import util
-
-import jraph
-
+from jax_md import dataclasses, space, util
 
 # Types
 
@@ -692,6 +679,7 @@ NeighborFn = Callable[[Array, Optional[NeighborList], Optional[int]],
 def neighbor_list(displacement_or_metric: DisplacementOrMetricFn,
                   box: Box,
                   r_cutoff: float,
+                  cell_size_override : float = 0.0,
                   dr_threshold: float = 0.0,
                   capacity_multiplier: float = 1.25,
                   disable_cell_list: bool = False,
@@ -870,7 +858,7 @@ def neighbor_list(displacement_or_metric: DisplacementOrMetricFn,
     cumsum = jnp.cumsum(mask)
     index = jnp.where(mask, cumsum - 1, len(receiver_idx) - 1)
     receiver_idx = out_idx.at[index].set(receiver_idx)
-    sender_idx = out_idx.at[index].set(sender_idx)
+    sender_idx = out_idx.at[index].set(sender_idx.astype(out_idx.dtype))
     max_occupancy = cumsum[-1]
 
     return jnp.stack((receiver_idx, sender_idx)), max_occupancy
@@ -890,6 +878,8 @@ def neighbor_list(displacement_or_metric: DisplacementOrMetricFn,
         if neighbors is None:
           _box = kwargs.get('box', box)
           cell_size = cutoff
+          if cell_size_override!=0.:
+            cell_size=cell_size_override
           if fractional_coordinates:
             err = err.update(PEC.MALFORMED_BOX, is_box_valid(_box))
             cell_size = _fractional_cell_size(_box, cutoff)

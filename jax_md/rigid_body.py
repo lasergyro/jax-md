@@ -49,24 +49,18 @@ without neighbor lists and yields a function that computes the total energy on
 a system of rigid bodies.
 """
 
-from typing import Optional, Tuple, Any, Union, Callable
-
-from absl import logging
-
-import numpy as onp
+import operator
+from functools import partial, reduce
+from typing import Any, Callable, Optional, Tuple, Union
 
 import jax
-from jax import vmap
-from jax import ops
-from jax import random
 import jax.numpy as jnp
-from jax_md import dataclasses, util, space, partition, quantity, simulate
-from functools import partial, reduce
-
+import numpy as onp
+from absl import logging
+from jax import ops, random, vmap
 from jax.tree_util import tree_map, tree_reduce
 
-import operator
-
+from jax_md import dataclasses, partition, quantity, simulate, space, util
 
 DType = Any
 Array = util.Array
@@ -319,7 +313,7 @@ def _S(q: Array) -> Array:
 
 
 def S(q: Quaternion) -> Array:
-  """From Miller III et al., S(q) is defined so that \dot q = 1/2S(q)\omega.
+  r"""From Miller III et al., S(q) is defined so that \dot q = 1/2S(q)\omega.
 
   Thus S(q) is the affine transformation that relates time derivatives of
   quaternions to angular velocities.
@@ -330,7 +324,7 @@ def S(q: Quaternion) -> Array:
 def conjugate_momentum_to_angular_momentum(orientation: Quaternion,
                                            momentum: Quaternion
                                            ) -> Array:
-  """Convert from the conjugate momentum of a quaternion to angular momentum.
+  r"""Convert from the conjugate momentum of a quaternion to angular momentum.
 
   Simulations involving quaternions typically proceed by integrating Hamilton's
   equations with an extended Hamiltonian,

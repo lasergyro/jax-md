@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Code to calculate the elastic modulus tensor for athermal systems.
+r"""Code to calculate the elastic modulus tensor for athermal systems.
 
   The elastic modulus tensor describes a material's response to different
   boundary deformations. Specifically, for a small deformation given by a
@@ -63,18 +63,17 @@
 
 
 from functools import partial
-from typing import Dict, Callable, Union
-from absl import logging
+from typing import Callable, Dict, Union
 
 import jax
 import jax.numpy as jnp
 import jax.scipy as jsp
-from jax import jit, lax, grad, vmap, jacfwd, jacrev, jvp
+from absl import logging
+from jax import grad, jacfwd, jacrev, jit, jvp, lax, vmap
 
 from jax_md import quantity
-from jax_md.util import Array
-from jax_md.util import f32
-from jax_md.util import f64
+from jax_md.util import Array, f32, f64
+
 
 def _get_strain_tensor_list(dim, dtype) -> Array:
   if dim == 2:
