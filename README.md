@@ -1,6 +1,19 @@
-This repo is forked from the main JAX MD repo.
-In this branch, by modifying JAX M.D., in `arc_manifold` we implement a proof-of-concept $\theta$-periodic arc-section of a cylinder shell.
+# Periodic arc-shell domain using JAX M.D.
+
+<p align="center">
+    <img src="https://github.com/user-attachments/assets/0e5eb678-5022-41af-8b8a-c5d0472564bc" width="50%" height="50%"/>
+</p>
+<p align="center">
+   <small>rendered with OVITO</small>
+</p>
+
+By modifying JAX M.D., in `arc_manifold.ipynb` we demonstrate a proof-of-concept $\theta$-periodic arc-section of a cylinder shell.
 This is done by defining the proper metric taking cylindrical coordinates (using arc-length instead of $\theta$) to cartesian coordinates.
+This was done as part of [my PhD thesis](https://doi.org/10.15479/at:ista:18661) on archaeal membranes, as an attempt to simulate a small patch of a lipid membranes in a static deformed configuration of constant but low curvature, without running into proibitive amounts of particles or fluctuations.
+Eventually I proceded with an alternative setup, but did learn plenty about JAX.
+
+This repo is forked from the main JAX MD repo and adapted to be installable with `pixi`.
+The original README follows below.
 
 # JAX, M.D.
 
